@@ -1,8 +1,8 @@
 {
   "private": true,
   "scripts": {
-    "dev": "prisma generate && next dev",
-    "build": "prisma generate && prisma db push && next build",
+    "dev": "next dev -p 3000 -H 0.0.0.0",
+    "build": "next build",
     "format:write": "prettier --write \"**/*.{css,js,json,jsx,ts,tsx}\"",
     "format": "prettier \"**/*.{css,js,json,jsx,ts,tsx}\"",
     "start": "next start",
@@ -14,11 +14,6 @@
     "@prisma/extension-accelerate": "^1.1.0",
     "@prisma/extension-pulse": "^1.1.0",
     "@tremor/react": "^3.11.1",
-    "@upstash/ratelimit": "^0.4.4",
-    "@vercel/analytics": "^1.1.1",
-    "@vercel/blob": "^0.23.3",
-    "@vercel/kv": "^1.0.0",
-    "@vercel/postgres": "^0.5.1",
     "ai": "^2.2.22",
     "clsx": "^2.0.0",
     "date-fns": "^2.30.0",

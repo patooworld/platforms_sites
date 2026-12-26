@@ -4,12 +4,16 @@ import { PrismaAdapter } from "@next-auth/prisma-adapter";
 import prisma from "@/lib/prisma";
 
 const VERCEL_DEPLOYMENT = !!process.env.VERCEL_URL;
+const HAS_DATABASE = Boolean(
+  process.env.POSTGRES_PRISMA_URL || process.env.DATABASE_URL,
+);
 
 export const authOptions: NextAuthOptions = {
+  secret: process.env.NEXTAUTH_SECRET || "dev-secret-change-in-production",
   providers: [
     GitHubProvider({
-      clientId: process.env.AUTH_GITHUB_ID as string,
-      clientSecret: process.env.AUTH_GITHUB_SECRET as string,
+      clientId: process.env.AUTH_GITHUB_ID || "",
+      clientSecret: process.env.AUTH_GITHUB_SECRET || "",
       profile(profile) {
         return {
           id: profile.id.toString(),
@@ -26,7 +30,7 @@ export const authOptions: NextAuthOptions = {
     verifyRequest: `/login`,
     error: "/login", // Error code passed in query string as ?error=
   },
-  adapter: PrismaAdapter(prisma),
+  ...(HAS_DATABASE ? { adapter: PrismaAdapter(prisma) } : {}),
   session: { strategy: "jwt" },
   cookies: {
     sessionToken: {

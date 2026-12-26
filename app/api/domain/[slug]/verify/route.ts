@@ -19,23 +19,17 @@ export async function GET(
   ]);
 
   if (domainJson?.error?.code === "not_found") {
-    // domain not found on Vercel project
     status = "Domain Not Found";
-
-    // unknown error
-  } else if (domainJson.error) {
+  } else if (domainJson?.error) {
     status = "Unknown Error";
-
-    // if domain is not verified, we try to verify now
-  } else if (!domainJson.verified) {
+  } else if (!domainJson?.verified) {
     status = "Pending Verification";
     const verificationJson = await verifyDomain(domain);
 
-    // domain was just verified
     if (verificationJson && verificationJson.verified) {
       status = "Valid Configuration";
     }
-  } else if (configJson.misconfigured) {
+  } else if (configJson?.misconfigured) {
     status = "Invalid Configuration";
   } else {
     status = "Valid Configuration";

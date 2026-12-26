@@ -5,7 +5,7 @@ import { createPost } from "@/lib/actions";
 import { cn } from "@/lib/utils";
 import { useParams, useRouter } from "next/navigation";
 import LoadingDots from "@/components/icons/loading-dots";
-import va from "@vercel/analytics";
+const va = { track: (_event: string, _data?: any) => {} };
 
 export default function CreatePostButton() {
   const router = useRouter();

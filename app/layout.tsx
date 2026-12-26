@@ -1,6 +1,6 @@
 import "@/styles/globals.css";
 import { cal, inter } from "@/styles/fonts";
-import { Analytics } from "@vercel/analytics/react";
+const Analytics = () => null;
 import { Providers } from "./providers";
 import { Metadata } from "next";
 import { cn } from "@/lib/utils";

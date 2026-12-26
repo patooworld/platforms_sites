@@ -6,7 +6,7 @@ import { useParams } from "next/navigation";
 import { useState } from "react";
 import { useFormStatus } from "react-dom";
 import LoadingDots from "./icons/loading-dots";
-import va from "@vercel/analytics";
+const va = { track: (_event: string, _data?: any) => {} };
 import { toast } from "sonner";
 
 export default function ReportAbuse() {

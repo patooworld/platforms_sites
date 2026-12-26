@@ -12,7 +12,17 @@ import {
   // removeDomainFromVercelTeam,
   validDomainRegex,
 } from "@/lib/domains";
-import { put } from "@vercel/blob";
+// MOCKED — in-memory blob storage stub
+const blobStore = new Map<string, { url: string; contentType?: string }>();
+async function put(
+  filename: string,
+  _file: unknown,
+  options?: { access?: string; contentType?: string },
+) {
+  const url = `https://public.blob.vercel-storage.com/mock/${filename}`;
+  blobStore.set(filename, { url, contentType: options?.contentType });
+  return { url };
+}
 import { customAlphabet } from "nanoid";
 import { getBlurDataURL } from "@/lib/utils";
 

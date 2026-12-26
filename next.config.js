@@ -2,9 +2,10 @@
  * @type {import('next').NextConfig}
  */
 module.exports = {
+  output: "standalone",
   experimental: {
     serverActions: {
-      allowedOrigins: ["app.localhost:3000"],
+      allowedOrigins: ["app.localhost:3000", "localhost:3000"],
     },
   },
   images: {

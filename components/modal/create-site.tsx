@@ -7,7 +7,7 @@ import { useFormStatus } from "react-dom";
 import { cn } from "@/lib/utils";
 import LoadingDots from "@/components/icons/loading-dots";
 import { useModal } from "./provider";
-import va from "@vercel/analytics";
+const va = { track: (_event: string, _data?: any) => {} };
 import { useEffect, useState } from "react";
 
 export default function CreateSiteModal() {

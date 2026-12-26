@@ -2,9 +2,9 @@
 
 import { truncate } from "@/lib/utils";
 import { ImageResponse } from "next/og";
-import { sql } from "@vercel/postgres";
-
-export const runtime = "edge";
+import prisma from "@/lib/prisma";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
 
 export default async function PostOG({
   params,
@@ -18,53 +18,58 @@ export default async function PostOG({
     ? domain.replace(`.${process.env.NEXT_PUBLIC_ROOT_DOMAIN}`, "")
     : null;
 
-  const response = await sql`
-  SELECT post.title, post.description, post.image, "user".name as "authorName", "user".image as "authorImage"
-  FROM "Post" AS post 
-  INNER JOIN "Site" AS site ON post."siteId" = site.id 
-  INNER JOIN "User" AS "user" ON site."userId" = "user".id 
-  WHERE 
-    (
-        site.subdomain = ${subdomain}
-        OR site."customDomain" = ${domain}
-    )
-    AND post.slug = ${slug}
-  LIMIT 1;
-`;
+  const post = await prisma.post.findFirst({
+    where: {
+      site: subdomain ? { subdomain } : { customDomain: domain },
+      slug,
+    },
+    include: {
+      site: {
+        include: {
+          user: true,
+        },
+      },
+    },
+  });
 
-  const data = response.rows[0];
-
-  if (!data) {
+  if (!post) {
     return new Response("Not found", { status: 404 });
   }
 
-  const clashData = await fetch(
-    new URL("@/styles/CalSans-SemiBold.otf", import.meta.url),
-  ).then((res) => res.arrayBuffer());
+  const clashData = await readFile(
+    path.join(process.cwd(), "styles/CalSans-SemiBold.otf"),
+  );
+
+  const authorName = post.site?.user?.name ?? "";
+  const authorImage = post.site?.user?.image ?? "";
 
   return new ImageResponse(
     (
       <div tw="flex flex-col items-center w-full h-full bg-white">
         <div tw="flex flex-col items-center justify-center mt-8">
           <h1 tw="text-6xl font-bold text-gray-900 leading-none tracking-tight">
-            {data.title}
+            {post.title}
           </h1>
           <p tw="mt-4 text-xl text-gray-600 max-w-xl text-center">
-            {truncate(data.description, 120)}
+            {truncate(post.description || "", 120)}
           </p>
           <div tw="flex items-center justify-center">
-            <img
-              tw="w-12 h-12 rounded-full mr-4"
-              src={data.authorImage}
-              alt={data.authorName}
-            />
-            <p tw="text-xl font-medium text-gray-900">by {data.authorName}</p>
+            {authorImage && (
+              <img
+                tw="w-12 h-12 rounded-full mr-4"
+                src={authorImage}
+                alt={authorName}
+              />
+            )}
+            <p tw="text-xl font-medium text-gray-900">by {authorName}</p>
           </div>
-          <img
-            tw="mt-4 w-5/6 rounded-2xl border border-gray-200 shadow-md"
-            src={data.image}
-            alt={data.title}
-          />
+          {post.image && (
+            <img
+              tw="mt-4 w-5/6 rounded-2xl border border-gray-200 shadow-md"
+              src={post.image}
+              alt={post.title || ""}
+            />
+          )}
         </div>
       </div>
     ),

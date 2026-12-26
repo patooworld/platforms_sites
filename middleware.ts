@@ -16,20 +16,19 @@ export const config = {
 
 export default async function middleware(req: NextRequest) {
   const url = req.nextUrl;
+  const rootDomain = process.env.NEXT_PUBLIC_ROOT_DOMAIN || "localhost:3000";
 
   // Get hostname of request (e.g. demo.vercel.pub, demo.localhost:3000)
-  let hostname = req.headers
-    .get("host")!
-    .replace(".localhost:3000", `.${process.env.NEXT_PUBLIC_ROOT_DOMAIN}`);
+  const rawHost = req.headers.get("host") || rootDomain;
+  let hostname = rawHost.replace(".localhost:3000", `.${rootDomain}`);
 
   // special case for Vercel preview deployment URLs
   if (
+    process.env.NEXT_PUBLIC_VERCEL_DEPLOYMENT_SUFFIX &&
     hostname.includes("---") &&
     hostname.endsWith(`.${process.env.NEXT_PUBLIC_VERCEL_DEPLOYMENT_SUFFIX}`)
   ) {
-    hostname = `${hostname.split("---")[0]}.${
-      process.env.NEXT_PUBLIC_ROOT_DOMAIN
-    }`;
+    hostname = `${hostname.split("---")[0]}.${rootDomain}`;
   }
 
   const searchParams = req.nextUrl.searchParams.toString();
@@ -39,12 +38,15 @@ export default async function middleware(req: NextRequest) {
   }`;
 
   // rewrites for app pages
-  if (hostname == `app.${process.env.NEXT_PUBLIC_ROOT_DOMAIN}`) {
-    const session = await getToken({ req });
+  if (hostname === `app.${rootDomain}`) {
+    const session = await getToken({
+      req,
+      secret: process.env.NEXTAUTH_SECRET || "dev-secret-change-in-production",
+    });
     if (!session && path !== "/login") {
       return NextResponse.redirect(new URL("/login", req.url));
-    } else if (session && path == "/login") {
-      return NextResponse.redirect(new URL("/home", req.url));
+    } else if (session && path === "/login") {
+      return NextResponse.redirect(new URL("/", req.url));
     }
     return NextResponse.rewrite(
       new URL(`/app${path === "/" ? "" : path}`, req.url),
@@ -58,13 +60,16 @@ export default async function middleware(req: NextRequest) {
     );
   }
 
-  // rewrite root application to `/home` folder
+  // rewrite root application to `/home` folder (including localhost / preview hosts)
   if (
+    hostname === "localhost:3000" ||
+    hostname === "127.0.0.1:3000" ||
     hostname === "app.patooworld.com" ||
-    hostname === process.env.NEXT_PUBLIC_ROOT_DOMAIN
+    hostname === rootDomain ||
+    hostname.endsWith(".run.app")
   ) {
     return NextResponse.rewrite(
-      new URL(`/home${path === "/" ? "@/lib/domains" : path}`, req.url),
+      new URL(`/home${path === "/" ? "" : path}`, req.url),
     );
   }
 

@@ -6,16 +6,16 @@ import { useParams, useRouter } from "next/navigation";
 import { useFormStatus } from "react-dom";
 import { toast } from "sonner";
 import { deletePost } from "@/lib/actions";
-import va from "@vercel/analytics";
+const va = { track: (_event: string, _data?: any) => {} };
 
 export default function DeletePostForm({ postName }: { postName: string }) {
   const { id } = useParams() as { id: string };
   const router = useRouter();
   return (
     <form
-      action={async (data: FormData) =>
-        window.confirm("Are you sure you want to delete your post?") &&
-        deletePost(data, id, "delete").then((res) => {
+      action={async (data: FormData) => {
+        if (!window.confirm("Are you sure you want to delete your post?")) return;
+        await deletePost(data, id, "delete").then((res: any) => {
           if (res.error) {
             toast.error(res.error);
           } else {
@@ -24,8 +24,8 @@ export default function DeletePostForm({ postName }: { postName: string }) {
             router.push(`/site/${res.siteId}`);
             toast.success(`Successfully deleted post!`);
           }
-        })
-      }
+        });
+      }}
       className="rounded-lg border border-red-600 bg-white dark:bg-black"
     >
       <div className="relative flex flex-col space-y-4 p-5 sm:p-10">

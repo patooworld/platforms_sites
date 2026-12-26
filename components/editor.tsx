@@ -3,7 +3,8 @@
 import { useEffect, useState, useTransition } from "react";
 import { Post } from "@prisma/client";
 import { updatePost, updatePostMetadata } from "@/lib/actions";
-import { Editor as NovelEditor } from "novel";
+import { EditorContent, EditorRoot, type JSONContent } from "novel";
+import { useDebouncedCallback } from "use-debounce";
 import TextareaAutosize from "react-textarea-autosize";
 import { cn } from "@/lib/utils";
 import LoadingDots from "./icons/loading-dots";
@@ -16,7 +17,35 @@ export default function Editor({ post }: { post: PostWithSite }) {
   let [isPendingSaving, startTransitionSaving] = useTransition();
   let [isPendingPublishing, startTransitionPublishing] = useTransition();
   const [data, setData] = useState<PostWithSite>(post);
-  const [hydrated, setHydrated] = useState(false);
+  const initialContent: JSONContent | undefined = (() => {
+    if (!post?.content) return undefined;
+    try {
+      return JSON.parse(post.content) as JSONContent;
+    } catch {
+      return {
+        type: "doc",
+        content: [
+          {
+            type: "paragraph",
+            content: [{ type: "text", text: post.content }],
+          },
+        ],
+      };
+    }
+  })();
+
+  const debouncedSave = useDebouncedCallback((nextData: PostWithSite) => {
+    if (
+      nextData.title === post.title &&
+      nextData.description === post.description &&
+      nextData.content === post.content
+    ) {
+      return;
+    }
+    startTransitionSaving(async () => {
+      await updatePost(nextData);
+    });
+  }, 750);
 
   const url = process.env.NEXT_PUBLIC_VERCEL_ENV
     ? `https://${data.site?.subdomain}.${process.env.NEXT_PUBLIC_ROOT_DOMAIN}/${data.slug}`
@@ -103,28 +132,23 @@ export default function Editor({ post }: { post: PostWithSite }) {
           className="dark:placeholder-text-600 w-full resize-none border-none px-0 placeholder:text-stone-400 focus:outline-none focus:ring-0 dark:bg-black dark:text-white"
         />
       </div>
-      <NovelEditor
-        className="relative block"
-        defaultValue={post?.content || undefined}
-        onUpdate={(editor) => {
-          setData((prev) => ({
-            ...prev,
-            content: editor?.storage.markdown.getMarkdown(),
-          }));
-        }}
-        onDebouncedUpdate={() => {
-          if (
-            data.title === post.title &&
-            data.description === post.description &&
-            data.content === post.content
-          ) {
-            return;
-          }
-          startTransitionSaving(async () => {
-            await updatePost(data);
-          });
-        }}
-      />
+      <EditorRoot>
+        <EditorContent
+          className="relative block min-h-[300px] focus:outline-none"
+          initialContent={initialContent}
+          onUpdate={({ editor }) => {
+            const nextContent =
+              editor?.storage?.markdown?.getMarkdown?.() ??
+              editor?.getHTML?.() ??
+              "";
+            setData((prev) => {
+              const nextData = { ...prev, content: nextContent };
+              debouncedSave(nextData);
+              return nextData;
+            });
+          }}
+        />
+      </EditorRoot>
     </div>
   );
 }
